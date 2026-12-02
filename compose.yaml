@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:19.0
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mda}
+      POSTGRES_DB: ${POSTGRES_DB:-mesa_ayuda}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  api:
+    build:
+      context: .
+      target: runtime
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-mda}
+      POSTGRES_DB: ${POSTGRES_DB:-mesa_ayuda}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en .env}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/openapi.json')"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  db-test:
+    profiles: ["test"]
+    image: postgres:19.0
+    environment:
+      POSTGRES_USER: mda_test
+      POSTGRES_DB: mda_test
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en .env}
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      target: test
+    environment:
+      TEST_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en .env}
+      TEST_POSTGRES_HOST: db-test
+    depends_on:
+      db-test:
+        condition: service_healthy
+    command: ["python", "-m", "pytest", "-q", "--require-postgres"]
+
+volumes:
+  postgres_data:

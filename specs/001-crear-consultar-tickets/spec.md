@@ -1,6 +1,6 @@
 # MDA-1 — Crear y consultar tickets
 
-Estado: plan para revisión; no autoriza todavía la implementación.
+Estado: especificación aprobada para implementación de MDA-1.
 Historia: MDA-1. Primera fase de `specs/backlog.md`.
 
 ## Objetivo
@@ -104,19 +104,19 @@ listar todos los tickets. No se exige ningún identificador de cliente.
 Esta decisión reemplaza la restricción anterior de consultar solo tickets propios
 y resuelve la contradicción de acceso. La gestión de personas queda para otra etapa.
 
-## 6. Base técnica y responsabilidades propuestas
+## 6. Base técnica y responsabilidades
 
 - Python 3.12, conforme a AGENTS.md, fijando una versión de mantenimiento de esa rama.
-- PostgreSQL: última versión estable disponible al iniciar la implementación,
-  excluyendo versiones preliminares. Registrar y fijar versiones
-  exactas para reproducir el entorno, en lugar de depender de etiquetas `latest`.
+- Versiones de ejecución fijadas: Python 3.12.12 y PostgreSQL 19.0, última versión
+  estable de PostgreSQL verificada al iniciar la implementación. No se usan
+  etiquetas `latest` para las imágenes base.
 - Confirmar compatibilidad de FastAPI, acceso a datos y herramientas de pruebas
   con esas versiones antes de fijar dependencias.
 - FastAPI y pytest, con dependencias reproducibles.
 - PostgreSQL con volumen persistente, configuración por variables de entorno y
   archivo de ejemplo sin secretos.
 - SQLAlchemy ORM para modelos, consultas y transacciones, sin Alembic.
-- Propuesta para esta fase: crear las tablas ausentes desde los modelos con
+- Crear las tablas ausentes desde los modelos con
   `Base.metadata.create_all()` durante el arranque de la API, antes de aceptar
   solicitudes. No borrar tablas ni datos existentes al reiniciar.
 - No se incorporará un sistema de migraciones versionadas en MDA-1. La evolución
@@ -124,13 +124,13 @@ y resuelve la contradicción de acceso. La gestión de personas queda para otra 
 - Docker Compose con servicios para API y base de datos, incluyendo disponibilidad
   de PostgreSQL antes de aceptar operaciones que lo necesiten.
 - Base de pruebas aislada de desarrollo. AGENTS.md establece SQLite en tests;
-  propuesta: conservarlo para pruebas rápidas y agregar pruebas de integración
+  conservarlo para pruebas rápidas y agregar pruebas de integración
   contra PostgreSQL aislado para validar creación de tablas y persistencia reales.
 - OpenAPI con los esquemas, respuestas y errores acordados, sin filtros.
 - README con instrucciones para iniciar el entorno, crear las tablas, ejecutar
   pruebas y comprobar los tres endpoints.
 
-Distribución de responsabilidades propuesta:
+Distribución de responsabilidades:
 
 | Componente | Responsabilidad |
 | --- | --- |
@@ -146,7 +146,7 @@ esquemas HTTP separados de los modelos ORM y operaciones síncronas iniciales.
 
 ### Inicialización y cambios de esquema
 
-La propuesta de `create_all()` cubre la creación inicial de tablas ausentes.
+El uso de `create_all()` cubre la creación inicial de tablas ausentes.
 No actualiza columnas ni restricciones de tablas existentes cuando cambian los
 modelos. No se lo considerará un mecanismo de migraciones ni se recreará la base
 automáticamente para aplicar cambios futuros. La estrategia de evolución del
@@ -183,9 +183,9 @@ implementación, conforme a AGENTS.md.
 Los checks de persistencia y reproducción se verificarán mediante un
 procedimiento reproducible, además de las pruebas correspondientes.
 
-## 8. Plan de trabajo para cuando se autorice implementar
+## 8. Plan de implementación
 
-1. Resolver las preguntas pendientes y actualizar este spec con el contrato final.
+1. Registrar las decisiones confirmadas y el contrato final en este spec.
 2. Registrar las versiones exactas usando Python 3.12 y las decisiones técnicas
    aceptadas. Preparar una rama para MDA-1.
 3. Preparar la estructura del proyecto, configuración, dependencias, entorno de
@@ -205,16 +205,15 @@ procedimiento reproducible, además de las pruebas correspondientes.
 
 - Se utiliza Python 3.12 conforme a AGENTS.md; queda resuelta la diferencia anterior
   sobre usar la última versión de Python.
-- AGENTS.md propone un spec en `specs/NNN-<slug>/`. Se usa `specs/mda-1.md` por
-  solicitud explícita del usuario. No se reorganizan otros documentos.
-- README.md menciona `constitution.md`, mientras que los acuerdos presentes están
-  en AGENTS.md. Queda pendiente corregir esa referencia cuando se autorice.
+- El spec vive en `specs/001-crear-consultar-tickets/spec.md`, conforme al formato
+  `specs/NNN-<slug>/` de AGENTS.md, y reemplaza `specs/mda-1.md`.
+- README.md referencia AGENTS.md como fuente de los acuerdos del proyecto.
 
-## 10. Preguntas pendientes
+## 10. Decisiones confirmadas
 
-1. **Inicialización:** confirmar la propuesta de crear las tablas ausentes con
+1. **Inicialización:** crear las tablas ausentes con
    `Base.metadata.create_all()` al iniciar la API, sin migraciones versionadas.
-2. **Pruebas:** confirmar si se agregan pruebas de integración en PostgreSQL
+2. **Pruebas:** agregar pruebas de integración en PostgreSQL
    aislado además de las pruebas con SQLite indicadas en AGENTS.md.
 
 El acceso abierto, la ausencia de identificación de clientes, las categorías
@@ -224,14 +223,24 @@ requieren nueva definición en esta fase.
 
 ## Referencias para fijar versiones
 
-Consultar nuevamente al iniciar la implementación; no instalar ni descargar
-dependencias como parte de esta planificación.
+Referencias utilizadas para fijar las versiones de esta implementación:
 
 - [Versiones oficiales de Python](https://www.python.org/downloads/source/): elegir una versión de mantenimiento de Python 3.12.
 - [Versiones y soporte oficiales de PostgreSQL](https://www.postgresql.org/support/versioning/).
 
-## Resultado de esta etapa
+## Autorización y cierre de esta etapa
 
-Únicamente se redacta este plan. No se implementa código, no se instalan
-dependencias, no se levantan contenedores, no se ejecutan migraciones ni pruebas,
-y no se crean commits ni PR/MR.
+El usuario autorizó comenzar la implementación, instalar las dependencias y
+ejecutar las verificaciones necesarias. La fase se cerrará tras revisión humana
+y merge del PR/MR, conforme a AGENTS.md; no se da por cerrada solo por implementar.
+
+## Verificación de la implementación
+
+- Se ejecutó la suite antes de implementar: falló al no existir el módulo `app`.
+- Suite de aceptación: 146 pruebas aprobadas, 73 con SQLite y 73 con PostgreSQL
+  19.0, sin omitir casos PostgreSQL.
+- `scripts/test-compose.ps1`: aprobado. Arranque desde una base vacía, creación
+  de ticket, detención y nuevo inicio de API y PostgreSQL, y recuperación del
+  ticket desde el volumen persistente. El entorno temporal se eliminó al terminar.
+- Se agregó CI para repetir la suite y la comprobación de Compose.
+- El backlog permanece abierto hasta revisión humana y merge.
