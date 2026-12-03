@@ -58,6 +58,32 @@ git switch -c MDA-1-tickets upstream/referencia/clase-01
 
 Antes de la clase 3, el grupo reescribe la constitución con su propia entrevista.
 
+## Kit de harness (clase 3)
+
+La rama `referencia/clase-03` trae piezas de harness para Cursor, para adaptar al repo de cada grupo.
+No trae `AGENTS.md`: ese lo escribe cada grupo.
+
+| Pieza | Archivo | Qué hace |
+|---|---|---|
+| Skill `siguiente-fase` | `.cursor/skills/siguiente-fase/SKILL.md` | Toma la primera fase sin marcar del backlog, crea la rama, entrevista y escribe el spec |
+| Skill `cerrar-fase` | `.cursor/skills/cerrar-fase/SKILL.md` | Chequea un test por criterio, marca el backlog, arma el PR y propone el replanning |
+| Subagente `revisor` | `.cursor/agents/revisor.md` | Segunda escucha: compara la rama con el spec y la constitución, sin editar |
+| Hook `spec_primero` | `.cursor/hooks.json` y `.cursor/hooks/spec_primero.py` | Frena la edición de código fuera de la rama de una fase o sin su spec |
+| MCP de GitHub | `docs/mcp-github.md` | El agente lee las historias `MDA-n` desde los issues, en solo lectura |
+
+Para traerlo al fork, desde la rama de trabajo del grupo:
+
+```bash
+git remote add upstream https://github.com/deployr-ai/harness-engineering-danaide.git  # si no está
+git fetch upstream referencia/clase-03
+git checkout upstream/referencia/clase-03 -- .cursor docs/mcp-github.md
+```
+
+En el chat de Cursor, las skills se llaman con `/siguiente-fase` y `/cerrar-fase`, y el revisor con
+«usá el subagente revisor sobre esta rama». El hook necesita `python` en el PATH (en macOS puede ser
+`python3`: cambiarlo en `.cursor/hooks.json`). Si algo no carga, revisar Settings, Hooks y la salida
+Hooks de Cursor.
+
 ## Cómo trabajamos
 
 - `constitution.md`: los acuerdos del proyecto. Cambian poco y con acuerdo del equipo.
