@@ -71,9 +71,10 @@ No trae `AGENTS.md`: ese lo escribe cada grupo.
 | Hook `spec_primero` | `.cursor/hooks.json` y `.cursor/hooks/spec_primero.py` | Frena la edición de código fuera de la rama de una fase o sin su spec |
 | MCP de GitHub | `docs/mcp-github.md` | El agente lee las historias `MDA-n` desde los issues, en solo lectura |
 
-Para traerlo al fork, desde la rama de trabajo del grupo:
+Para traerlo al fork, en una rama nueva `harness`:
 
 ```bash
+git switch -c harness
 git remote add upstream https://github.com/deployr-ai/harness-engineering-danaide.git  # si no está
 git fetch upstream referencia/clase-03
 git checkout upstream/referencia/clase-03 -- .cursor docs/mcp-github.md
@@ -81,8 +82,8 @@ git checkout upstream/referencia/clase-03 -- .cursor docs/mcp-github.md
 
 En el chat de Cursor, las skills se llaman con `/siguiente-fase` y `/cerrar-fase`, y el revisor con
 «usá el subagente revisor sobre esta rama». El hook necesita `python` en el PATH (en macOS puede ser
-`python3`: cambiarlo en `.cursor/hooks.json`). Si algo no carga, revisar Settings, Hooks y la salida
-Hooks de Cursor.
+`python3`: cambiarlo en `.cursor/hooks.json`). Si algo no carga, revisar en Cursor el panel Customize
+(Skills, Subagents, Hooks y su Execution Log).
 
 ## Cómo trabajamos
 
