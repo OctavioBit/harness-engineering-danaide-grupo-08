@@ -1,6 +1,6 @@
 # Backlog · Mesa de Ayuda
 Fases chicas, en orden. Cada una: una historia, un spec, un merge.
-- [ ] 1 · MDA-1 Crear y consultar tickets
+- [x] 1 · [MDA-1 Crear y consultar tickets](001-crear-consultar-tickets/spec.md)
 - [ ] 2 · MDA-2 Asignar y responder
 - [ ] 3 · MDA-3 Cerrar tickets
 - [ ] 4 · MDA-4 SLA por prioridad (vencimientos)

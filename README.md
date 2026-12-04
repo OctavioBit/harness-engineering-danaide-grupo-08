@@ -87,10 +87,143 @@ En el chat de Cursor, las skills se llaman con `/siguiente-fase` y `/cerrar-fase
 
 ## Cómo trabajamos
 
-- `constitution.md`: los acuerdos del proyecto. Cambian poco y con acuerdo del equipo.
+- `AGENTS.md`: los acuerdos del proyecto. Cambian poco y con acuerdo del equipo.
 - `specs/backlog.md`: el orden de los temas. Fases chicas, en orden de implementación, cada una con
   su historia `MDA-n`. El orden y el tamaño de las fases los decide el equipo. Se revisa entre fase
   y fase.
 - `specs/NNN-<tema>/spec.md`: el spec de cada fase, antes de escribir código.
 
 Todos los datos del proyecto son sintéticos: no uses datos reales de personas ni de sistemas.
+
+## MDA-1: crear y consultar tickets
+
+Spec: [specs/001-crear-consultar-tickets/spec.md](specs/001-crear-consultar-tickets/spec.md).
+
+Python 3.12.12, FastAPI, SQLAlchemy ORM y PostgreSQL 19.0. Las dependencias directas
+están fijadas en `requirements.txt` y `requirements-dev.txt`; las transitivas en
+`constraints.txt`. Las rutas están separadas del servicio y del repositorio.
+
+### Levantar con Docker Compose
+
+Requisito: Docker con Compose y el motor iniciado. Desde la raíz del repositorio:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Editar `.env` y completar `POSTGRES_PASSWORD` con una contraseña local. No subir ese
+archivo al repositorio. Después:
+
+```powershell
+docker compose up --build --detach --wait api
+```
+
+- API: http://localhost:8000
+- Swagger UI: http://localhost:8000/docs
+- OpenAPI: http://localhost:8000/openapi.json
+
+El puerto puede cambiarse con `API_PORT` en `.env`. PostgreSQL no publica un puerto
+al host. Sus datos se guardan en el volumen `postgres_data`. `docker compose stop`
+y `docker compose down` conservan ese volumen; no usar `down --volumes` si se
+quieren conservar los tickets.
+
+Al arrancar la API se ejecuta `Base.metadata.create_all()`: crea tablas ausentes y
+conserva las existentes. No hay Alembic ni migraciones versionadas. Los cambios de
+columnas en fases posteriores necesitarán una estrategia explícita; `create_all()`
+no actualiza tablas existentes.
+
+### Probar los endpoints
+
+Ejemplo de PowerShell, con datos sintéticos:
+
+```powershell
+$payload = @{
+    categoria = "Soporte"
+    prioridad = "alta"
+    descripcion = "Error sintético en una aplicación de prueba"
+} | ConvertTo-Json
+$ticket = Invoke-RestMethod http://localhost:8000/tickets -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($payload))
+Invoke-RestMethod "http://localhost:8000/tickets/$($ticket.id)"
+Invoke-RestMethod http://localhost:8000/tickets
+```
+
+- `POST /tickets`: devuelve `201` con el ticket. Cada solicitud válida crea uno nuevo.
+- `GET /tickets/{id}`: devuelve `200`, `404` si no existe o `422` si el UUID es inválido.
+- `GET /tickets`: devuelve `{"items": [...], "total": N}`, sin filtros ni paginación.
+  Ordena por fecha de creación descendente y UUID descendente como desempate.
+
+Categorías exactas: `Soporte`, `Microinformatica`, `Infraestructura`, `Redes` y
+`Operaciones`. Prioridades: `baja`, `media`, `alta`, `critica`. La descripción se
+recorta en sus extremos y debe tener entre 1 y 5.000 caracteres.
+
+Los tickets nacen con estado `abierto`, nivel `1` y fecha UTC. No se admiten campos
+adicionales en la creación ni parámetros de consulta en los tres endpoints:
+se rechazan con `422`. No hay identificación de clientes ni autenticación;
+cualquier consumidor puede consultar cualquier ticket.
+
+### Ejecutar las pruebas
+
+Con `.env` preparado, ejecutar la misma suite contra SQLite y PostgreSQL:
+
+```powershell
+docker compose --profile test run --build --rm tests
+```
+
+Este comando exige PostgreSQL: si su configuración falta, la suite falla en lugar
+de omitir sus casos. Usa un servicio `db-test` separado de desarrollo, con
+almacenamiento temporal, y un esquema PostgreSQL único por prueba. SQLite usa un
+archivo temporal independiente por prueba. Los esquemas de prueba se eliminan al
+terminar; no se borran ni se consultan tablas de desarrollo.
+
+Para detener la base de pruebas al terminar:
+
+```powershell
+docker compose --profile test stop db-test
+```
+
+Para ejecutar solo SQLite sin iniciar la base de pruebas:
+
+```powershell
+docker compose --profile test run --build --rm --no-deps -e TEST_POSTGRES_HOST= tests python -m pytest -q -k sqlite
+```
+
+La prueba de aceptación de Compose crea un proyecto con nombre y credenciales
+temporales, levanta los servicios, crea un ticket, detiene y vuelve a iniciar API
+y PostgreSQL, y comprueba que el volumen conserva el ticket:
+
+```powershell
+pwsh -NoProfile -File scripts/test-compose.ps1
+```
+
+Al finalizar elimina únicamente los contenedores, red y volumen de ese proyecto
+de prueba. No necesita `.env` ni Python instalado en el host; requiere PowerShell 7
+y Docker Compose. El workflow `.github/workflows/tests.yaml` ejecuta la suite en
+ambas bases y esta comprobación de Compose en cada push y pull request.
+
+### Desarrollo con Python local
+
+Con Python 3.12 instalado:
+
+```powershell
+python -m venv .venv
+.venv/Scripts/Activate.ps1
+python -m pip install -r requirements-dev.txt
+python -m pytest -q -k sqlite
+```
+
+Para probar un PostgreSQL externo, definir `TEST_DATABASE_URL` con el formato
+`postgresql+psycopg://usuario:password@host:puerto/base_pruebas` y ejecutar
+`python -m pytest -q --require-postgres`. La cuenta necesita crear y eliminar
+esquemas en una base exclusiva de pruebas. No usar datos reales.
+
+Para iniciar la API local, definir `DATABASE_URL` o las variables
+`POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_DB` y
+`POSTGRES_PASSWORD`, y ejecutar `uvicorn app.main:app --reload`. La ejecución local
+lee variables de entorno del proceso; no carga `.env` automáticamente.
+
+### Criterios y revisión
+
+`tests/test_tickets.py` identifica los criterios R1–R9 en los nombres de las pruebas.
+`scripts/test-compose.ps1` verifica además R6 y R8 sobre contenedores reales. Se
+escribieron y ejecutaron los tests antes de agregar la API. La fase del backlog
+permanece abierta hasta la revisión humana y merge del PR/MR.
